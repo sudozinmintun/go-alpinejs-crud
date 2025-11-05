@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Go + Alpine.js CRUD </title>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container py-5" x-data="postApp()">
+        <h2 class="mb-4 text-center">📋 Go + Alpine.js CRUD</h2>
+
+        <template x-if="errorMessage">
+            <div class="alert alert-danger alert-dismissible fade show" role="alert" x-text="errorMessage"></div>
+        </template>
+
+        <form @submit.prevent="isEditing ? updatePost() : createPost()" class="mb-4">
+            <div class="row g-2">
+                <div class="col-md-5">
+                    <input type="text" class="form-control" placeholder="Title" x-model="newPost.title">
+                </div>
+                <div class="col-md-5">
+                    <input type="text" class="form-control" placeholder="Content" x-model="newPost.content">
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button class="btn btn-primary" type="submit" x-text="isEditing ? 'Update' : 'Add'"></button>
+                </div>
+            </div>
+        </form>
+
+        <div class="row" x-init="fetchPosts()">
+            <template x-for="post in posts" :key="post.id">
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title" x-text="post.title"></h5>
+                            <p class="card-text" x-text="post.content"></p>
+                            <div class="d-flex justify-content-between">
+                                <button class="btn btn-sm btn-warning" @click="editPost(post)">Edit</button>
+                                <button class="btn btn-sm btn-danger" @click="deletePost(post.id)">Delete</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <div class="d-flex justify-content-center align-items-center mt-4 gap-2">
+            <button class="btn btn-outline-secondary btn-sm" :disabled="currentPage <= 1" @click="prevPage">
+                Previous
+            </button>
+            <span>Page <strong x-text="currentPage"></strong> / <strong x-text="totalPages"></strong></span>
+            <button class="btn btn-outline-secondary btn-sm" :disabled="currentPage >= totalPages"
+                @click="nextPage">Next</button>
+        </div>
+    </div>
+
+    <script>
+        function postApp() {
+            return {
+                posts: [],
+                newPost: { id: null, title: '', content: '' },
+                errorMessage: '',
+                isEditing: false,
+                currentPage: 1,
+                totalPages: 1,
+                limit: 3,
+
+                async fetchPosts() {
+                    const res = await fetch(`http://localhost:8080/posts?page=${this.currentPage}&limit=${this.limit}`);
+                    const data = await res.json();
+                    this.posts = data.data;
+                    this.totalPages = data.meta.totalPages;
+                },
+
+                async createPost() {
+                    this.errorMessage = '';
+                    try {
+                        const res = await fetch('http://localhost:8080/posts', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(this.newPost)
+                        });
+
+                        if (!res.ok) {
+                            const errorData = await res.json();
+                            this.errorMessage = errorData.error || 'Failed to create post.';
+                            return;
+                        }
+
+                        this.newPost = { id: null, title: '', content: '' };
+                        this.fetchPosts();
+                    } catch (err) {
+                        this.errorMessage = 'Network error while creating post.';
+                    }
+                },
+
+                editPost(post) {
+                    this.isEditing = true;
+                    this.newPost = { ...post };
+                },
+
+                async updatePost() {
+                    await fetch(`http://localhost:8080/posts/${this.newPost.id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            title: this.newPost.title,
+                            content: this.newPost.content
+                        })
+                    });
+                    this.isEditing = false;
+                    this.newPost = { id: null, title: '', content: '' };
+                    this.fetchPosts();
+                },
+
+                async deletePost(id) {
+                    if (confirm('Are you sure you want to delete this post?')) {
+                        await fetch(`http://localhost:8080/posts/${id}`, { method: 'DELETE' });
+                        this.fetchPosts();
+                    }
+                },
+
+                nextPage() {
+                    if (this.currentPage < this.totalPages) {
+                        this.currentPage++;
+                        this.fetchPosts();
+                    }
+                },
+
+                prevPage() {
+                    if (this.currentPage > 1) {
+                        this.currentPage--;
+                        this.fetchPosts();
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+
+</html>

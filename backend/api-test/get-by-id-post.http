@@ -1,0 +1,2 @@
+GET http://localhost:8080/posts/2asd
+Content-Type: application/json
