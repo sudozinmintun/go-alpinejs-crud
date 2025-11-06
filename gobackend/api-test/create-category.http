@@ -1,0 +1,9 @@
+POST http://localhost:8080/api/categories
+Content-Type: application/json
+
+{
+    "name": "Testing 2",
+    "description": "Testing",
+    "parent_id": 1,
+    "is_active": true
+}

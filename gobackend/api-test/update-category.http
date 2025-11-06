@@ -1,0 +1,8 @@
+PUT http://localhost:8080/api/categories/1
+Content-Type: application/json
+
+{
+    "name": "Testing - Update",
+    "description": "Testing",
+    "is_active": true
+}
